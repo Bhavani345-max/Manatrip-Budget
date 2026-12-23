@@ -2,29 +2,85 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { CalendarDays, Plus, ReceiptText } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Plus,
+  ReceiptText,
+  TrainFront,
+  BedDouble,
+  Utensils,
+  ShoppingBag,
+  CheckCircle2,
+} from "lucide-react";
 import { type Trip, request, money, readForm } from "../../api";
+import { date, remember } from "../../library";
 
-function date(value: string) {
-  return new Date(value + "T00:00:00").toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+const categories = {
+  Transport: { Icon: TrainFront, color: "#29b3a3" },
+  Stay: { Icon: BedDouble, color: "#9584e4" },
+  Food: { Icon: Utensils, color: "#f39a50" },
+  Other: { Icon: ShoppingBag, color: "#6498de" },
+};
+type Category = keyof typeof categories;
+
+function Breakdown({ trip }: { trip: Trip }) {
+  const groups = Object.entries(categories)
+    .map(([name, style]) => ({
+      name,
+      ...style,
+      total: trip.expenses
+        .filter((e) => e.category === name)
+        .reduce((sum, e) => sum + e.amount_paise, 0),
+    }))
+    .filter((g) => g.total);
+  return (
+    <section className="panel">
+      <h2>Spending by category</h2>
+      <div className="flex overflow-hidden rounded-full h-3 my-5" aria-hidden>
+        {groups.map((g) => (
+          <div
+            key={g.name}
+            style={{
+              width: (100 * g.total) / trip.spent_paise + "%",
+              background: g.color,
+            }}
+          />
+        ))}
+      </div>
+      <div className="grid gap-3">
+        {groups.map(({ name, total, color, Icon }) => (
+          <div className="flex items-center gap-3 text-sm" key={name}>
+            <Icon size={18} color={color} />
+            {name}
+            <span className="muted">
+              {Math.round((100 * total) / trip.spent_paise)}%
+            </span>
+            <strong className="ml-auto">{money(total)}</strong>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
+
 export default function Dashboard() {
   const { id } = useParams<{ id: string }>();
   const [trip, setTrip] = useState<Trip>();
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   useEffect(() => {
     let current = true;
     setTrip(undefined);
     setFailure("");
     request("/" + encodeURIComponent(id))
       .then((result) => {
-        if (current) setTrip(result);
+        if (current) {
+          setTrip(result);
+          remember(result);
+        }
       })
       .catch((e) => {
         if (current) setFailure(e.message);
@@ -33,59 +89,63 @@ export default function Dashboard() {
       current = false;
     };
   }, [id]);
-
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       const { data, name, paise } = readForm(form);
-      setTrip(
-        await request("/" + id + "/expenses", {
-          name,
-          category: data.get("category"),
-          amount_paise: paise,
-        }),
-      );
+      const result = await request("/" + id + "/expenses", {
+        name,
+        category: data.get("category"),
+        amount_paise: paise,
+      });
+      setTrip(result);
+      remember(result);
       form.reset();
+      setNotice(money(paise) + " expense saved");
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
   }
-
   if (failure)
     return (
       <section className="panel">
         <p role="alert">{failure}</p>
         <Link className="underline" href="/">
-          Create a trip
+          Back to my trips
         </Link>
       </section>
     );
   if (!trip) return <p role="status">Loading trip…</p>;
   const over = trip.remaining_paise < 0;
+  const percent = (100 * trip.spent_paise) / trip.budget_paise;
   return (
     <>
-      <div className="flex flex-wrap justify-between gap-4 items-center mb-7">
-        <div className="min-w-0">
-          <h1 className="wrap-anywhere">{trip.name}</h1>
-          <p className="mt-3 flex gap-2 items-center text-sm text-slate-600">
-            <CalendarDays size={16} />
-            {date(trip.start_date)} – {date(trip.end_date)}
-          </p>
-        </div>
-        <Link className="font-semibold text-teal-800" href="/">
-          + New trip
+      <div className="flex items-center justify-between mb-5">
+        <Link href="/#trips" className="action">
+          <ArrowLeft size={17} /> My trips
+        </Link>
+        <Link className="action" href="/">
+          <Plus size={17} /> New trip
         </Link>
       </div>
-      <section
-        aria-live="polite"
-        className="rounded-3xl bg-teal-900 text-white p-6 sm:p-8"
-      >
-        <dl className="grid gap-4 sm:grid-cols-3">
+      <section className="summary">
+        <h1 className="wrap-anywhere">{trip.name}</h1>
+        <p className="mt-3 flex gap-2 items-center text-sm text-teal-50">
+          <CalendarDays size={16} />
+          {date(trip.start_date)} – {date(trip.end_date)}
+        </p>
+        <dl aria-live="polite" className="grid gap-4 sm:grid-cols-3">
           {[
             ["Total budget", trip.budget_paise],
             ["Spent", trip.spent_paise],
@@ -102,37 +162,37 @@ export default function Dashboard() {
               }
             >
               <dt>{label}</dt>
-              <dd className="text-2xl font-bold wrap-anywhere sm:mt-2 sm:text-3xl">
+              <dd className="text-2xl font-bold wrap-anywhere sm:mt-1 sm:text-3xl">
                 {money(Number(value))}
               </dd>
             </div>
           ))}
         </dl>
-        <div className="mt-6 h-2 rounded-full bg-white/20">
-          <div
-            className={
-              "h-full rounded-full " + (over ? "bg-orange-300" : "bg-teal-300")
-            }
-            style={{
-              width:
-                Math.min(100, (100 * trip.spent_paise) / trip.budget_paise) +
-                "%",
-            }}
-          />
+        <div className="flex gap-4 items-center text-sm">
+          <div className="flex-1 rounded-full h-2 bg-white/20 overflow-hidden">
+            <div
+              className={
+                "h-full transition-all " +
+                (over ? "bg-orange-300" : "bg-teal-300")
+              }
+              style={{ width: Math.min(100, percent) + "%" }}
+            />
+          </div>
+          {Number(percent.toFixed(1))}% used
         </div>
       </section>
-      <div className="mt-6 grid items-start gap-6 md:grid-cols-[2fr_3fr]">
+      <div className="mt-6 grid gap-6 md:grid-cols-[2fr_3fr] items-start">
         <section className="panel">
           <h2 className="mb-5">Add expense</h2>
           <form onSubmit={save}>
             <label>
               Expense name
-              <input name="name" required placeholder="e.g. Train tickets" />
+              <input required name="name" placeholder="e.g. Train tickets" />
             </label>
             <label>
               Category
               <select name="category">
-                {["Transport", "Stay", "Food", "Other"].map((c) => (
+                {Object.keys(categories).map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
@@ -141,8 +201,8 @@ export default function Dashboard() {
               Amount (₹)
               <input
                 name="amount"
-                inputMode="decimal"
                 required
+                inputMode="decimal"
                 placeholder="0.00"
               />
             </label>
@@ -153,33 +213,59 @@ export default function Dashboard() {
             </button>
           </form>
         </section>
-        <section className="panel">
-          <h2>Expenses</h2>
-          {!trip.expenses.length ? (
-            <div className="py-10 text-center text-slate-500">
-              <ReceiptText className="mx-auto mb-3" />
-              No expenses yet.
-            </div>
-          ) : (
-            <ul className="mt-4 divide-y divide-slate-100">
-              {trip.expenses.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex justify-between items-center gap-3 py-4 font-semibold wrap-anywhere"
-                >
-                  <div>
-                    {item.name}
-                    <p className="text-sm text-slate-500 font-normal">
-                      {item.category}
-                    </p>
-                  </div>
-                  {money(item.amount_paise)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <div className="grid gap-6 min-w-0">
+          <section className="panel">
+            <h2>
+              Expenses{" "}
+              <small className="muted font-normal">
+                ({trip.expenses.length})
+              </small>
+            </h2>
+            {!trip.expenses.length ? (
+              <div className="empty mt-5">
+                <ReceiptText size={22} />
+                No expenses yet.
+              </div>
+            ) : (
+              <ul className="mt-3">
+                {[...trip.expenses].reverse().map((item) => {
+                  const { Icon, color } =
+                    categories[item.category as Category] || categories.Other;
+                  return (
+                    <li
+                      key={item.id}
+                      className="flex items-center gap-3 py-3 font-semibold wrap-anywhere"
+                    >
+                      <span
+                        className="category"
+                        style={{ color, background: color + "1a" }}
+                      >
+                        <Icon size={21} />
+                      </span>
+                      <div>
+                        {item.name}
+                        <p className="text-sm muted font-normal">
+                          {item.category}
+                        </p>
+                      </div>
+                      <span className="ml-auto">
+                        {money(item.amount_paise)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+          {trip.expenses.length > 0 && <Breakdown trip={trip} />}
+        </div>
       </div>
+      {notice && (
+        <div className="toast" role="status">
+          <CheckCircle2 size={19} />
+          {notice}
+        </div>
+      )}
     </>
   );
 }

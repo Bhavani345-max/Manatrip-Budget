@@ -1,7 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-test.use({ channel: "chrome", baseURL: "http://127.0.0.1:3001" });
-const api = "http://127.0.0.1:8001";
+test.use({
+  channel: "chrome",
+  baseURL: process.env.TEST_BASE_URL || "http://127.0.0.1:3001",
+});
+const api = "/api";
 const data = {
   name: "Validation",
   start_date: "2027-01-12",
@@ -10,6 +13,8 @@ const data = {
 };
 test("health, invalid input and missing trips", async ({ request }) => {
   expect((await request.get(api + "/health")).status()).toBe(200);
+  expect((await request.get(api + "/docs")).status()).toBe(404);
+  expect((await request.get(api + "/openapi.json")).status()).toBe(404);
   for (const change of [
     { budget_paise: 0 },
     { budget_paise: -1 },
@@ -54,12 +59,14 @@ test("Vizag Getaway survives refresh", async ({ page }) => {
   await page.getByLabel("Total budget").fill("6000");
   await page.getByRole("button", { name: "Create trip" }).click();
   await expect(page).toHaveURL(/\/trips\/\d+$/);
-  console.log(page.url());
+  const tripPath = new URL(page.url()).pathname;
   await expect(page.getByText("No expenses yet.")).toBeVisible();
   await page.getByLabel("Expense name").fill("Train tickets");
   await page.getByLabel("Category").selectOption("Transport");
   await page.getByLabel("Amount").fill("300");
   await page.getByRole("button", { name: "Add expense" }).click();
+  await expect(page.getByRole("status")).toContainText("expense saved");
+  await expect(page.getByText("Spending by category")).toBeVisible();
   for (const reload of [false, true]) {
     if (reload) await page.reload();
     await expect(page.locator("dd")).toHaveText(["₹6,000", "₹300", "₹5,700"]);
@@ -70,6 +77,14 @@ test("Vizag Getaway survives refresh", async ({ page }) => {
       page.getByRole("heading", { name: "Vizag Getaway" }),
     ).toBeVisible();
   }
+  await page.getByRole("navigation").getByText("My trips").click();
+  const saved = page.locator(`a[href="${tripPath}"]`);
+  await expect(saved).toContainText("₹5,700");
+  await page.getByRole("button", { name: /Toggle light/ }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await saved.click();
+  await expect(page.locator("dd")).toHaveText(["₹6,000", "₹300", "₹5,700"]);
 });
 
 test("mobile over budget", async ({ page, request }) => {

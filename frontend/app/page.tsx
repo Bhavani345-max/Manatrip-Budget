@@ -1,8 +1,9 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
-import { readForm, request } from "./api";
+import { ArrowRight, MapPin, Wallet, PlaneTakeoff } from "lucide-react";
+import { request, readForm } from "./api";
+import { Library, remember } from "./library";
 
 export default function CreateTrip() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function CreateTrip() {
         end_date: data.get("end"),
         budget_paise: paise,
       });
+      remember(trip);
       router.push("/trips/" + trip.id);
     } catch (e) {
       setError((e as Error).message);
@@ -28,52 +30,64 @@ export default function CreateTrip() {
     }
   }
   return (
-    <section className="panel mx-auto max-w-xl overflow-hidden p-0 sm:p-0">
-      <div
-        aria-hidden
-        className="h-28 bg-[url('/coast.svg')] bg-cover bg-center sm:h-36"
-      />
-      <div className="p-6 sm:p-9">
-        <h1>Create Trip</h1>
-        <p className="mt-2 mb-7 text-slate-600">
-          Set a budget and track your spending along the way.
-        </p>
-        <form onSubmit={save}>
-          <label>
-            Trip name
-            <input required name="name" placeholder="e.g. Vizag Getaway" />
-          </label>
-          <div className="grid gap-5 sm:grid-cols-2">
+    <>
+      <section className="hero">
+        <div className="poster">
+          <p className="eyebrow">
+            <PlaneTakeoff size={17} /> Trip planner
+          </p>
+          <h1>Where to next?</h1>
+          <p className="max-w-sm mt-3">
+            Set your budget, log expenses and see what’s left for the rest of
+            your trip.
+          </p>
+        </div>
+        <div className="p-6 sm:p-9 lg:p-11">
+          <h2 className="mb-6 text-2xl">Create trip</h2>
+          <form onSubmit={save}>
             <label>
-              Start date
-              <input
-                required
-                type="date"
-                name="start"
-                onChange={(e) => setStart(e.target.value)}
-              />
+              Trip name
+              <span className="field">
+                <MapPin size={18} />
+                <input required name="name" placeholder="e.g. Vizag Getaway" />
+              </span>
             </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label>
+                Start date
+                <input
+                  type="date"
+                  name="start"
+                  required
+                  onChange={(e) => setStart(e.target.value)}
+                />
+              </label>
+              <label>
+                End date
+                <input type="date" name="end" min={start} required />
+              </label>
+            </div>
             <label>
-              End date
-              <input required type="date" name="end" min={start} />
+              Total budget (₹)
+              <span className="field">
+                <Wallet size={18} />
+                <input
+                  name="amount"
+                  required
+                  inputMode="decimal"
+                  placeholder="e.g. 6000"
+                />
+              </span>
             </label>
-          </div>
-          <label>
-            Total budget (₹)
-            <input
-              required
-              inputMode="decimal"
-              name="amount"
-              placeholder="e.g. 6000"
-            />
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <button disabled={busy}>
-            {busy ? "Creating…" : "Create trip"}
-            <ArrowRight size={18} />
-          </button>
-        </form>
-      </div>
-    </section>
+            {error && <p role="alert">{error}</p>}
+            <button disabled={busy}>
+              {busy ? "Creating…" : "Create trip"}
+              <ArrowRight size={18} />
+            </button>
+          </form>
+        </div>
+      </section>
+      <Library />
+    </>
   );
 }

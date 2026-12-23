@@ -1,25 +1,41 @@
 import "./globals.css";
 import Link from "next/link";
-import { Plane } from "lucide-react";
-export const metadata = { title: "ManaTrip Budget" };
+import { Plane, Map } from "lucide-react";
+import { Theme } from "./theme";
+export const metadata = {
+  title: "ManaTrip Budget",
+  description: "Plan your trip and keep track of every rupee.",
+};
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
-        <header className="border-b border-teal-950/10 bg-white">
-          <div className="mx-auto max-w-5xl px-5 py-4">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{document.documentElement.dataset.theme=localStorage.getItem('mana.theme')||'light'}catch{}`,
+          }}
+        />
+        <header>
+          <nav className="wrap flex items-center justify-between py-4">
             <Link
               href="/"
-              className="inline-flex gap-2 items-center text-xl font-bold tracking-tight"
+              className="flex items-center gap-2 text-xl tracking-tight font-bold"
             >
-              <span className="rounded-xl bg-teal-800 p-2 text-white">
-                <Plane size={22} />
+              <span className="brand">
+                <Plane size={21} />
               </span>
-              ManaTrip <span className="font-normal text-teal-700">Budget</span>
+              ManaTrip{" "}
+              <span className="muted font-normal hidden sm:inline">Budget</span>
             </Link>
-          </div>
+            <div className="flex gap-4 sm:gap-7 items-center">
+              <Link href="/#trips" className="action">
+                <Map size={17} /> My trips
+              </Link>
+              <Theme />
+            </div>
+          </nav>
         </header>
-        <main className="mx-auto max-w-5xl px-5 py-8 sm:py-14">{children}</main>
+        <main className="wrap py-6 sm:py-10">{children}</main>
       </body>
     </html>
   );

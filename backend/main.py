@@ -1,8 +1,9 @@
+import os
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -26,7 +27,7 @@ def health():
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
     except SQLAlchemyError as exc:
-        raise HTTPException(503, "Cannot reach PostgreSQL. Check Docker Compose and database/.env.") from exc
+        raise HTTPException(503, "Cannot reach PostgreSQL. Check the database connection settings.") from exc
     return {"database": "connected"}
 
 
@@ -57,6 +58,22 @@ def create_trip(data: TripInput, db: Database) -> Dashboard:
     db.add(trip)
     db.commit()
     return dashboard(trip)
+
+
+if not os.getenv("DATABASE_URL") and not os.getenv("VERCEL"):
+    # Only the local Docker database has a shared trip list.
+    @app.get("/trips")
+    def local_trips(db: Database):
+        spent = func.coalesce(func.sum(Expense.amount_paise), 0)
+        query = (
+            select(Trip.id, Trip.name, Trip.start_date, Trip.end_date,
+                   Trip.budget_paise, spent.label("spent_paise"),
+                   (Trip.budget_paise - spent).label("remaining_paise"))
+            .outerjoin(Expense)
+            .group_by(Trip.id)
+            .order_by(Trip.id.desc())
+        )
+        return [dict(row) for row in db.execute(query).mappings()]
 
 
 @app.get("/trips/{trip_id}")

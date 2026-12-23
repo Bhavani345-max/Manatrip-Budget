@@ -16,7 +16,7 @@ export type Trip = {
 
 export async function request(path: string, body?: object): Promise<Trip> {
   const response = await fetch(
-    "http://127.0.0.1:8001/trips" + path,
+    "/api/trips" + path,
     body
       ? {
           method: "POST",
