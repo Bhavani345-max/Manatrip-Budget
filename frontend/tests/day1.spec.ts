@@ -87,7 +87,8 @@ test("Vizag Getaway survives refresh", async ({ page }) => {
   await expect(page.locator("dd")).toHaveText(["₹6,000", "₹300", "₹5,700"]);
 });
 
-test("mobile over budget", async ({ page, request }) => {
+test("mobile over budget", async ({ page }) => {
+  const request = page.request;
   const trip = await (
     await request.post(api + "/trips", {
       data: { ...data, name: "Over budget test" },

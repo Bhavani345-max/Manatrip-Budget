@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -21,7 +21,18 @@ class Trip(Base):
     start_date: Mapped[date]
     end_date: Mapped[date]
     budget_paise: Mapped[int] = mapped_column(BigInteger)
+    key_digest: Mapped[str | None]
+    members: Mapped[list["Member"]] = relationship(order_by="Member.id")
     expenses: Mapped[list["Expense"]] = relationship(order_by="Expense.id")
+
+
+class Member(Base):
+    __tablename__ = "members"
+    __table_args__ = (UniqueConstraint("trip_id", "id", name="uq_member_trip"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    trip_id: Mapped[int] = mapped_column(ForeignKey("trips.id"))
+    profile: Mapped[bytes]
 
 
 class Expense(Base):
@@ -29,6 +40,8 @@ class Expense(Base):
     __table_args__ = (
         CheckConstraint("name ~ '[^[:space:]]'"),
         CheckConstraint("amount_paise > 0"),
+        ForeignKeyConstraint(["trip_id", "member_id"], ["members.trip_id", "members.id"],
+                             name="fk_expense_member_trip"),
         CheckConstraint("category IN ('Transport', 'Stay', 'Food', 'Other')"),
     )
 
@@ -37,3 +50,5 @@ class Expense(Base):
     name: Mapped[str]
     category: Mapped[str]
     amount_paise: Mapped[int] = mapped_column(BigInteger)
+    member_id: Mapped[int | None]
+    spent_on: Mapped[date | None]

@@ -79,6 +79,10 @@ export default function CreateTrip() {
                 />
               </span>
             </label>
+            <p className="text-sm muted">
+              Travelling together? Add members and track who paid after creating
+              your private trip.
+            </p>
             {error && <p role="alert">{error}</p>}
             <button disabled={busy}>
               {busy ? "Creating…" : "Create trip"}

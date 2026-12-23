@@ -4,7 +4,10 @@ import { ArrowUpRight, MapPin, Compass } from "lucide-react";
 import Link from "next/link";
 import { money, type Trip } from "./api";
 
-type Summary = Omit<Trip, "expenses">;
+type Summary = Omit<
+  Trip,
+  "expenses" | "members" | "members_spent_paise" | "unassigned_paise"
+>;
 function saved(): Summary[] {
   try {
     const entries = JSON.parse(localStorage.getItem("mana.trips") || "[]");
@@ -25,6 +28,7 @@ export function remember(trip: Trip) {
     remaining_paise,
   } = trip;
   const summary = {
+    private: trip.private,
     id,
     name,
     start_date,
@@ -63,7 +67,7 @@ export function Library() {
           if (response.ok) {
             const data = await response.json();
             if (current) {
-              setTrips(data);
+              setTrips([...saved().filter((t) => t.private), ...data]);
               setLocal(true);
             }
             return;
@@ -89,7 +93,7 @@ export function Library() {
       <h2>My trips</h2>
       <p className="muted text-sm mt-1 mb-5">
         {local
-          ? "All trips saved in your local database."
+          ? "Private trips opened here and older trips from your local database."
           : "Trips opened in this browser, with their last viewed balances."}
       </p>
       {trips.length ? (

@@ -1,15 +1,21 @@
 import os
+import hashlib
+import secrets
+from collections import Counter
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from cryptography.fernet import Fernet
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from db import engine, get_session
-from models import Expense, Trip
-from schemas import Dashboard, ExpenseInput, TripInput
+from models import Expense, Member, Trip
+from schemas import Dashboard, ExpenseInput, MemberInput, MemberView, TripInput
 
 app = FastAPI(title="ManaTrip Budget")
 app.add_middleware(
@@ -31,16 +37,36 @@ def health():
     return {"database": "connected"}
 
 
-def find_trip(trip_id: int, db: Session) -> Trip:
+Key = Annotated[str, Header(alias="X-Trip-Key")]
+
+
+def digest(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def find_trip(trip_id: int, db: Session, key: str) -> Trip:
     trip = db.get(Trip, trip_id) if 0 < trip_id <= 2147483647 else None
     if trip is None:
         raise HTTPException(404, "Trip not found. Check the trip URL.")
+    if trip.key_digest and not secrets.compare_digest(trip.key_digest, digest(key)):
+        raise HTTPException(403, "This trip is private. Enter the trip key to open it.")
     return trip
 
 
-def dashboard(trip: Trip) -> Dashboard:
-    spent = sum(item.amount_paise for item in trip.expenses)
+def dashboard(trip: Trip, key: str) -> Dashboard:
+    totals = Counter()
+    for item in trip.expenses:
+        totals[item.member_id] += item.amount_paise
+    spent = sum(totals.values())
+    members = []
+    for member in trip.members:
+        profile = MemberInput.model_validate_json(Fernet(key.encode()).decrypt(member.profile))
+        members.append(MemberView(id=member.id, spent_paise=totals[member.id], **profile.model_dump()))
     return Dashboard(
+        private=bool(trip.key_digest),
+        members=members,
+        members_spent_paise=spent - totals[None],
+        unassigned_paise=totals[None],
         id=trip.id,
         name=trip.name,
         start_date=trip.start_date,
@@ -53,11 +79,29 @@ def dashboard(trip: Trip) -> Dashboard:
 
 
 @app.post("/trips", status_code=201)
-def create_trip(data: TripInput, db: Database) -> Dashboard:
+def create_trip(data: TripInput, db: Database, response: Response) -> Dashboard:
     trip = Trip(**data.model_dump())
+    return save_private(trip, db, response)
+
+
+def save_private(trip: Trip, db: Session, response: Response) -> Dashboard:
+    key = Fernet.generate_key().decode()
+    trip.key_digest = digest(key)
     db.add(trip)
     db.commit()
-    return dashboard(trip)
+    response.headers["X-Trip-Key"] = key
+    return dashboard(trip, key)
+
+
+@app.post("/trips/{trip_id}/copy", status_code=201)
+def private_copy(trip_id: int, db: Database, response: Response) -> Dashboard:
+    source = find_trip(trip_id, db, "")
+    trip = Trip(name=source.name, start_date=source.start_date,
+                end_date=source.end_date, budget_paise=source.budget_paise)
+    trip.expenses = [Expense(name=e.name, category=e.category,
+                             amount_paise=e.amount_paise, spent_on=e.spent_on)
+                     for e in source.expenses]
+    return save_private(trip, db, response)
 
 
 if not os.getenv("DATABASE_URL") and not os.getenv("VERCEL"):
@@ -70,6 +114,7 @@ if not os.getenv("DATABASE_URL") and not os.getenv("VERCEL"):
                    Trip.budget_paise, spent.label("spent_paise"),
                    (Trip.budget_paise - spent).label("remaining_paise"))
             .outerjoin(Expense)
+            .where(Trip.key_digest.is_(None))
             .group_by(Trip.id)
             .order_by(Trip.id.desc())
         )
@@ -77,13 +122,33 @@ if not os.getenv("DATABASE_URL") and not os.getenv("VERCEL"):
 
 
 @app.get("/trips/{trip_id}")
-def get_trip(trip_id: int, db: Database) -> Dashboard:
-    return dashboard(find_trip(trip_id, db))
+def get_trip(trip_id: int, db: Database, key: Key = "") -> Dashboard:
+    return dashboard(find_trip(trip_id, db, key), key)
+
+
+@app.post("/trips/{trip_id}/members", status_code=201)
+def add_member(trip_id: int, data: MemberInput, db: Database, key: Key = "") -> Dashboard:
+    trip = find_trip(trip_id, db, key)
+    if not trip.key_digest:
+        raise HTTPException(403, "Create a private copy before adding members.")
+    if any(m.name.casefold() == data.name.casefold() for m in dashboard(trip, key).members):
+        raise HTTPException(422, "This name is already in the group. Add an initial to distinguish them.")
+    encrypted = Fernet(key.encode()).encrypt(data.model_dump_json().encode())
+    db.add(Member(trip_id=trip.id, profile=encrypted))
+    db.commit()
+    return dashboard(trip, key)
 
 
 @app.post("/trips/{trip_id}/expenses", status_code=201)
-def add_expense(trip_id: int, data: ExpenseInput, db: Database) -> Dashboard:
-    trip = find_trip(trip_id, db)
+def add_expense(trip_id: int, data: ExpenseInput, db: Database, key: Key = "") -> Dashboard:
+    trip = find_trip(trip_id, db, key)
+    if data.member_id is not None and not any(m.id == data.member_id for m in trip.members):
+        raise HTTPException(422, "Choose a member of this trip.")
+    if data.spent_on is None:
+        today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+        data.spent_on = min(max(today, trip.start_date), trip.end_date)
+    if not trip.start_date <= data.spent_on <= trip.end_date:
+        raise HTTPException(422, "Choose a date within the trip.")
     db.add(Expense(trip_id=trip.id, **data.model_dump()))
     db.commit()
-    return dashboard(trip)
+    return dashboard(trip, key)

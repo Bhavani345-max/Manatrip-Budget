@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./groups.css";
 :root {
   --paper: #f5f7f6;
   --panel: #fff;
@@ -195,11 +196,11 @@
   .theme:hover {
     background: var(--line);
   }
-  .theme svg:first-child,
-  [data-theme="dark"] .theme svg:last-child {
+  header .theme svg:first-child,
+  [data-theme="dark"] header .theme svg:last-child {
     display: none;
   }
-  [data-theme="dark"] .theme svg:first-child {
+  [data-theme="dark"] header .theme svg:first-child {
     display: block;
   }
   .danger,

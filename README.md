@@ -16,10 +16,24 @@ The scripts manage background servers and keep PostgreSQL data between runs. Che
 `.local` for logs. Choose the scripts or the manual instructions below for a session.
 Restart the scripts after changing Python files, or use the manual workflow for automatic reloads.
 
-My trips shows the Docker database's trips in local development. The production
-build remembers a summary of each trip opened in this browser. Opening a trip
-fetches its latest details from the database. Bookmark the trip URL for use on a
-different browser. Use only sample data until authentication is available.
+## Group trips
+
+New trips use a random trip key. Save the URL and **Trip key** in a password
+manager before clearing browser data. Use both on another device. Anyone with
+both can read profiles and add members or expenses. There is no account recovery
+or key revocation. The browser keeps a trip-specific HttpOnly cookie for up to a
+year and a local summary without member profiles. Avoid shared browsers.
+
+Older public trips remain public. Choose **Create private copy** before adding
+members. Only the member name is required. Get consent before entering details.
+The Aadhaar field accepts only the last four digits. Member profiles are encrypted
+using the trip key. Trip names, expenses and dates are stored as ordinary fields.
+Use sample data on the portfolio site. Never put personal IDs in free-text fields.
+
+Choose **Paid by** and an expense date for purchases. Tap a member to see their
+payments. Members paid plus unassigned equals total spent. Old records without
+an expense date are labelled unknown. FastAPI clients must retain the
+`X-Trip-Key` response header on creation and send it on subsequent requests.
 
 ## Terminal 1 — PostgreSQL and FastAPI
 
@@ -55,10 +69,12 @@ Open [ManaTrip Budget](http://127.0.0.1:3001). Bookmark the trip URL after savin
 
 ## Checks and shutdown
 
-With both servers running and Chrome installed, run these in a third terminal. The tests create two local sample trips each run.
+With both servers running and Chrome installed, run these in a third terminal.
+Tests create sample trips. Install the WebKit test browser once.
 
 ```powershell
 Set-Location "$HOME\Documents\Manatrip Budget\frontend"
+npx.cmd playwright install webkit
 npm.cmd run check
 npm.cmd test
 npm.cmd run build
@@ -79,7 +95,7 @@ Import the repository root (`./`) with the Services preset after `vercel.json` i
 Next.js serves the public site. Its server route forwards only `/api/health` and the trip
 operations under `/api/trips` to FastAPI. Vercel supplies `BACKEND_URL` at runtime.
 Leave it unset in project settings. FastAPI docs remain local or internal.
-The trip endpoints have no login, so use sample data only.
+Only legacy public trips are returned by the local shared trip list.
 
 Set the server-side `DATABASE_URL` in Vercel to the hosted PostgreSQL connection
 string with TLS enabled. Use a pooled endpoint for the app when available. Keep

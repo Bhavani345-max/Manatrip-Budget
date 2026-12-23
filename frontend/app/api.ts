@@ -1,4 +1,18 @@
+export type Member = {
+  id: number;
+  name: string;
+  age: number | null;
+  place: string | null;
+  phone: string | null;
+  email: string | null;
+  aadhaar_last4: string | null;
+  spent_paise: number;
+};
 export type Trip = {
+  private: boolean;
+  members: Member[];
+  members_spent_paise: number;
+  unassigned_paise: number;
   id: number;
   name: string;
   start_date: string;
@@ -11,6 +25,8 @@ export type Trip = {
     name: string;
     category: string;
     amount_paise: number;
+    member_id: number | null;
+    spent_on: string | null;
   }[];
 };
 
