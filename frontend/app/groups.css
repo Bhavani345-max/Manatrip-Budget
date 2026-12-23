@@ -96,7 +96,7 @@ body:has(.sheet[open]) {
   border-radius: 12px;
   padding: 14px;
 }
-.total-row,
+.money-summary,
 .payment {
   display: flex;
   align-items: center;
@@ -104,11 +104,43 @@ body:has(.sheet[open]) {
   gap: 14px;
   padding-block: 15px;
 }
-.total-row {
+.money-summary {
   background: var(--paper);
-  color: var(--accent);
   border-radius: 14px;
   padding-inline: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.money-summary strong {
+  display: block;
+  font-size: 21px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.money-summary > div:last-child {
+  text-align: right;
+}
+.payment strong {
+  flex-shrink: 0;
+}
+.money-fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.money-fields label {
+  font-size: 13px;
+}
+@media (max-width: 380px) {
+  .money-fields {
+    padding: 10px;
+  }
+  .money-fields label {
+    font-size: 12px;
+  }
 }
 .payment {
   border-bottom: 1px solid var(--line);

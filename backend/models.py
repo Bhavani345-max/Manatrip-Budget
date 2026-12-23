@@ -23,6 +23,7 @@ class Trip(Base):
     budget_paise: Mapped[int] = mapped_column(BigInteger)
     key_digest: Mapped[str | None]
     members: Mapped[list["Member"]] = relationship(order_by="Member.id")
+    contributions: Mapped[list["Contribution"]] = relationship(order_by="Contribution.id")
     expenses: Mapped[list["Expense"]] = relationship(order_by="Expense.id")
 
 
@@ -33,6 +34,22 @@ class Member(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     trip_id: Mapped[int] = mapped_column(ForeignKey("trips.id"))
     profile: Mapped[bytes]
+
+
+class Contribution(Base):
+    __tablename__ = "contributions"
+    __table_args__ = (
+        CheckConstraint("amount_paise > 0"),
+        ForeignKeyConstraint(["trip_id", "member_id"], ["members.trip_id", "members.id"],
+                             name="fk_contribution_member_trip"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    trip_id: Mapped[int] = mapped_column(ForeignKey("trips.id"), index=True)
+    member_id: Mapped[int]
+    amount_paise: Mapped[int] = mapped_column(BigInteger)
+    given_on: Mapped[date]
+    note: Mapped[str | None]
 
 
 class Expense(Base):

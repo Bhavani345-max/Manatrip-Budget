@@ -13,7 +13,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { money, request, type Member, type Trip } from "./api";
-import { remember, date } from "./library";
+import { remember } from "./library";
+import { EntryFields, readEntry, MemberHistory } from "./member-money";
 
 type Update = (trip: Trip) => void;
 
@@ -49,17 +50,31 @@ export function Unlock({ id, onOpen }: { id: string; onOpen: Update }) {
   );
 }
 
-export function Group({ trip, update }: { trip: Trip; update: Update }) {
+export function Group({
+  trip,
+  update,
+  defaultDate,
+}: {
+  trip: Trip;
+  update: (result: Trip, message: string) => void;
+  defaultDate: string;
+}) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<"member" | "key" | "details">("member");
-  const [selected, setSelected] = useState<Member>();
+  const [selectedId, setSelectedId] = useState<number>();
+  const selected = trip.members.find((m) => m.id === selectedId);
+  const [saved, setSaved] = useState(false);
+  const [formVersion, resetForm] = useState(0);
   const [secret, setSecret] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   function open(value: typeof mode, member?: Member) {
-    setSelected(member);
+    setSelectedId(member?.id);
+    resetForm((v) => v + 1);
+    setSaved(false);
+    dialog.current?.scrollTo(0, 0);
     setMode(value);
     setError("");
     setCopied(false);
@@ -122,6 +137,7 @@ export function Group({ trip, update }: { trip: Trip; update: Update }) {
     setError("");
     try {
       const result = await request("/" + trip.id + "/members", {
+        entry: readEntry(data),
         name: value("name"),
         age: value("age") === null ? null : Number(value("age")),
         place: value("place"),
@@ -129,7 +145,7 @@ export function Group({ trip, update }: { trip: Trip; update: Update }) {
         email: value("email"),
         aadhaar_last4: value("aadhaar"),
       });
-      update(result);
+      update(result, "Member added");
       form.reset();
       dialog.current?.close();
     } catch (e) {
@@ -138,7 +154,30 @@ export function Group({ trip, update }: { trip: Trip; update: Update }) {
       setBusy(false);
     }
   }
-  const items = trip.expenses.filter((e) => e.member_id === selected?.id);
+  async function record(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || busy) return;
+    setError("");
+    setSaved(false);
+    const form = event.currentTarget;
+    try {
+      const entry = readEntry(new FormData(form));
+      if (!entry) throw new Error("Enter money given, money spent, or both.");
+      setBusy(true);
+      const result = await request(
+        "/" + trip.id + "/members/" + selected.id + "/entries",
+        entry,
+      );
+      update(result, "");
+      resetForm((v) => v + 1);
+      setSaved(true);
+      dialog.current?.scrollTo(0, 0);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   function payments(id: number) {
     const count = trip.expenses.filter((e) => e.member_id === id).length;
     return count === 1 ? "1 payment" : count + " payments";
@@ -180,9 +219,14 @@ export function Group({ trip, update }: { trip: Trip; update: Update }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate">{m.name}</strong>
-                  <span className="muted text-xs">{payments(m.id)}</span>
+                  <span className="muted text-xs">
+                    Given {money(m.given_paise)} · {payments(m.id)}
+                  </span>
                 </span>
                 <span className="font-bold wrap-anywhere">
+                  <span className="block muted text-xs font-normal text-right">
+                    Spent
+                  </span>
                   {money(m.spent_paise)}
                 </span>
                 <ChevronRight className="muted shrink-0" size={16} />
@@ -194,7 +238,10 @@ export function Group({ trip, update }: { trip: Trip; update: Update }) {
               Unassigned <strong>{money(trip.unassigned_paise)}</strong>
             </span>
             <span className="accent">
-              Members paid <strong>{money(trip.members_spent_paise)}</strong>
+              Total given <strong>{money(trip.members_given_paise)}</strong>
+            </span>
+            <span className="accent">
+              Members spent <strong>{money(trip.members_spent_paise)}</strong>
             </span>
           </div>
         </>
@@ -205,7 +252,7 @@ export function Group({ trip, update }: { trip: Trip; update: Update }) {
         aria-labelledby="group-title"
         onClose={() => {
           setSecret("");
-          setSelected(undefined);
+          setSelectedId(undefined);
           setError("");
         }}
       >
@@ -226,7 +273,7 @@ export function Group({ trip, update }: { trip: Trip; update: Update }) {
           </button>
         </div>
         {mode === "member" && (
-          <form onSubmit={add} autoComplete="off">
+          <form onSubmit={add} autoComplete="off" key={formVersion}>
             <p className="muted text-sm">
               Only a name is required. Add personal details with permission.
               Anyone with your trip key can see them.
@@ -240,6 +287,7 @@ export function Group({ trip, update }: { trip: Trip; update: Update }) {
                 placeholder="Name or nickname"
               />
             </label>
+            <EntryFields trip={trip} defaultDate={defaultDate} />
             <div className="grid grid-cols-[1fr_2fr] gap-3">
               <label>
                 Age
@@ -339,23 +387,37 @@ export function Group({ trip, update }: { trip: Trip; update: Update }) {
                   ),
               )}
             </div>
-            <div className="total-row">
-              <strong>Total paid</strong>
-              <b>{money(selected.spent_paise)}</b>
-            </div>
-            {!items.length && <p className="muted mt-4">No payments yet.</p>}
-            {items.map((e) => (
-              <div key={e.id} className="payment">
-                <div className="wrap-anywhere">
-                  {e.name}
-                  <p className="muted text-xs">
-                    {e.category} ·{" "}
-                    {e.spent_on ? date(e.spent_on) : "Date unknown"}
-                  </p>
-                </div>
-                <strong>{money(e.amount_paise)}</strong>
+            <div className="money-summary">
+              <div>
+                Money given
+                <strong className="accent">
+                  {money(selected.given_paise)}
+                </strong>
               </div>
-            ))}
+              <div>
+                Money spent<strong>{money(selected.spent_paise)}</strong>
+              </div>
+            </div>
+            {saved && (
+              <p className="accent text-sm my-2" role="status">
+                Entry saved. Totals updated.
+              </p>
+            )}
+            <form
+              onSubmit={record}
+              autoComplete="off"
+              className="mt-4"
+              key={formVersion}
+              onChange={() => {
+                setSaved(false);
+                if (error) setError("");
+              }}
+            >
+              <EntryFields trip={trip} defaultDate={defaultDate} />
+              {error && <p role="alert">{error}</p>}
+              <button disabled={busy}>{busy ? "Saving…" : "Save entry"}</button>
+            </form>
+            <MemberHistory trip={trip} member={selected} />
           </>
         )}
       </dialog>

@@ -154,7 +154,9 @@ export default function Dashboard() {
         <Link href="/#trips" className="action">
           <ArrowLeft size={17} /> My trips
         </Link>
-        <a href="#expense" className="action md:hidden">Log expense</a>
+        <a href="#expense" className="action md:hidden">
+          Log expense
+        </a>
         <Link className="action" href="/">
           <Plus size={17} /> New trip
         </Link>
@@ -204,9 +206,10 @@ export default function Dashboard() {
       <Group
         key={id}
         trip={trip}
-        update={(result) => {
+        defaultDate={defaultDate}
+        update={(result, message) => {
           update(result);
-          setNotice("Member added");
+          setNotice(message);
         }}
       />
       <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start">

@@ -26,6 +26,8 @@ for (const mobile of ["Pixel 7", "iPhone 13"]) {
         await page.getByRole("button", { name: "Add member" }).click();
         await dialog.getByLabel("Member name").fill(name);
         if (name === "Maya") {
+          await dialog.getByLabel("Money given").fill("1000");
+          await dialog.getByLabel("Contribution note").fill("Advance");
           await dialog.getByLabel("Age").fill("26");
           await dialog.getByLabel("Place").fill("Vizag");
           await dialog.getByLabel("Email").fill("demo@example.com");
@@ -42,6 +44,7 @@ for (const mobile of ["Pixel 7", "iPhone 13"]) {
             .evaluate((el) => el.scrollWidth <= innerWidth),
         ).toBe(true);
       await fit();
+      await expect(page.locator("dd")).toHaveText(["₹8,000", "₹0", "₹8,000"]);
       for (const [i, item] of [
         "Rail tickets",
         "Lunch",
@@ -75,6 +78,28 @@ for (const mobile of ["Pixel 7", "iPhone 13"]) {
       await expect(dialog).toContainText("Rail tickets");
       await expect(dialog).toContainText("Tea");
       await expect(dialog).not.toContainText("Hotel");
+      await expect(dialog).toContainText("Advance");
+      await dialog.getByLabel("Money given").fill("250.25");
+      await dialog.getByLabel("Money spent").fill("54.50");
+      await dialog.getByLabel("Spent on").fill("Snacks");
+      await dialog.getByLabel("Expense category").selectOption("Food");
+      await dialog.getByLabel("Entry date").fill("2027-02-04");
+      await dialog.getByRole("button", { name: "Save entry" }).click();
+      await expect(dialog.locator(".money-summary")).toContainText("₹1,250.25");
+      await expect(dialog.locator(".money-summary")).toContainText("₹400");
+      await dialog.getByLabel("Close").click();
+      await page.reload();
+      await expect(page.locator("dd")).toHaveText([
+        "₹8,000",
+        "₹3,100",
+        "₹4,900",
+      ]);
+      await page.locator(".person").first().click();
+      await expect(dialog).toContainText("Snacks");
+      await expect(dialog.locator(".money-summary")).toContainText("₹1,250.25");
+      expect(
+        await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      ).toBe(true);
       await dialog.getByLabel("Close").click();
       const other = await browser.newPage({ ...devices[mobile], baseURL });
       expect((await other.request.get(api)).status()).toBe(403);
@@ -93,7 +118,27 @@ for (const mobile of ["Pixel 7", "iPhone 13"]) {
         ).status(),
       ).toBe(403);
       const info = await (await page.request.get(api)).json();
-      expect(info.members_spent_paise).toBe(304550);
+      expect(info.members_spent_paise).toBe(310000);
+      expect(info.members_given_paise).toBe(125025);
+      const entries = api + "/members/" + info.members[0].id + "/entries";
+      const entry = { entry_date: "2027-02-01", given_paise: 100 };
+      expect(
+        (await other.request.post(entries, { data: entry })).status(),
+      ).toBe(403);
+      for (const change of [
+        { given_paise: -1 },
+        { spent_paise: 50 },
+        { spent_paise: 50, item: "Taxi", entry_date: "2026-12-05" },
+      ]) {
+        expect(
+          (
+            await page.request.post(entries, { data: { ...entry, ...change } })
+          ).status(),
+        ).toBe(422);
+      }
+      expect(
+        (await (await page.request.get(api)).json()).members_given_paise,
+      ).toBe(125025);
       expect(info.expenses[2].spent_on).toBe("2027-02-03");
       expect(
         (

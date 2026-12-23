@@ -6,7 +6,12 @@ import { money, type Trip } from "./api";
 
 type Summary = Omit<
   Trip,
-  "expenses" | "members" | "members_spent_paise" | "unassigned_paise"
+  | "expenses"
+  | "members"
+  | "members_spent_paise"
+  | "unassigned_paise"
+  | "contributions"
+  | "members_given_paise"
 >;
 function saved(): Summary[] {
   try {

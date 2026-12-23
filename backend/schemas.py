@@ -30,14 +30,49 @@ class MemberInput(BaseModel):
     aadhaar_last4: str | None = Field(None, pattern=r"^[0-9]{4}$")
 
 
+Category = Literal["Transport", "Stay", "Food", "Other"]
+
+
+class MemberEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    given_paise: Paise | None = None
+    spent_paise: Paise | None = None
+    entry_date: date
+    note: str | None = Field(None, max_length=160)
+    item: Name | None = Field(None, max_length=160)
+    category: Category = "Other"
+
+    @model_validator(mode="after")
+    def check_amounts(self) -> Self:
+        if not self.given_paise and not self.spent_paise:
+            raise ValueError("Enter money given or money spent.")
+        if self.spent_paise and not self.item:
+            raise ValueError("Enter what the member spent money on.")
+        return self
+
+
+class MemberCreate(MemberInput):
+    entry: MemberEntry | None = None
+
+
+class ContributionView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    member_id: int
+    amount_paise: int
+    given_on: date
+    note: str | None
+
+
 class MemberView(MemberInput):
     id: int
     spent_paise: int
+    given_paise: int
 
 
 class ExpenseInput(BaseModel):
     name: Name
-    category: Literal["Transport", "Stay", "Food", "Other"]
+    category: Category
     amount_paise: Paise
     member_id: int | None = Field(None, gt=0, strict=True)
     spent_on: date | None = None
@@ -55,6 +90,8 @@ class Dashboard(TripInput):
     members: list[MemberView]
     unassigned_paise: int
     members_spent_paise: int
+    members_given_paise: int
+    contributions: list[ContributionView]
     expenses: list[ExpenseView]
     spent_paise: int
     remaining_paise: int

@@ -1,4 +1,5 @@
 export type Member = {
+  given_paise: number;
   id: number;
   name: string;
   age: number | null;
@@ -9,6 +10,14 @@ export type Member = {
   spent_paise: number;
 };
 export type Trip = {
+  members_given_paise: number;
+  contributions: {
+    id: number;
+    member_id: number;
+    given_on: string;
+    amount_paise: number;
+    note: string | null;
+  }[];
   private: boolean;
   members: Member[];
   members_spent_paise: number;
@@ -56,14 +65,18 @@ export function readForm(form: HTMLFormElement) {
   const data = new FormData(form);
   const name = String(data.get("name")).trim();
   if (!name) throw new Error("Enter a name.");
-  const value = String(data.get("amount")).trim();
+  return { data, name, paise: parseAmount(String(data.get("amount"))) };
+}
+
+export function parseAmount(input: string) {
+  const value = input.trim();
   if (!/^\d+(\.\d{1,2})?$/.test(value))
     throw new Error("Enter rupees with up to two decimal places.");
   const [whole, fraction = ""] = value.split(".");
   const paise = Number(whole + fraction.padEnd(2, "0"));
   if (!Number.isSafeInteger(paise) || paise <= 0)
     throw new Error("Enter a positive amount within the supported range.");
-  return { data, name, paise };
+  return paise;
 }
 
 export function money(paise: number) {

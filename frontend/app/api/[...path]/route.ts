@@ -6,7 +6,7 @@ async function forward(request: NextRequest) {
   const allowed =
     request.method === "GET"
       ? /^(health|trips\/\d+)$/
-      : /^trips(\/\d+\/(expenses|members|copy|unlock|key))?$/;
+      : /^trips(\/\d+\/(expenses|members(\/\d+\/entries)?|copy|unlock|key))?$/;
   const localList =
     request.method === "GET" &&
     path === "trips" &&

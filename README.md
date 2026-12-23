@@ -30,6 +30,11 @@ The Aadhaar field accepts only the last four digits. Member profiles are encrypt
 using the trip key. Trip names, expenses and dates are stored as ordinary fields.
 Use sample data on the portfolio site. Never put personal IDs in free-text fields.
 
+Enter **Money given** for contributions to the group fund. Enter **Money spent**
+for purchases. Add either or both when creating a member or tap a member and
+choose **Save entry**. Each save adds to their history. Spending automatically
+appears in Expenses, so enter each purchase once. Only expenses reduce the budget.
+
 Choose **Paid by** and an expense date for purchases. Tap a member to see their
 payments. Members paid plus unassigned equals total spent. Old records without
 an expense date are labelled unknown. FastAPI clients must retain the
