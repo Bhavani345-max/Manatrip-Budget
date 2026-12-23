@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, MapPin, Wallet, PlaneTakeoff } from "lucide-react";
+import { ArrowRight, MapPin, Wallet, BusFront } from "lucide-react";
 import { request, readForm } from "./api";
 import { Library, remember } from "./library";
 
@@ -34,7 +34,7 @@ export default function CreateTrip() {
       <section className="hero">
         <div className="poster">
           <p className="eyebrow">
-            <PlaneTakeoff size={17} /> Trip planner
+            <BusFront size={17} /> Trip planner
           </p>
           <h1>Where to next?</h1>
           <p className="max-w-sm mt-3">

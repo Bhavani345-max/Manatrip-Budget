@@ -1,6 +1,7 @@
 import "./globals.css";
 import Link from "next/link";
-import { Plane, Map } from "lucide-react";
+import Image from "next/image";
+import { Map } from "lucide-react";
 import { Theme } from "./theme";
 export const metadata = {
   title: "ManaTrip Budget",
@@ -21,9 +22,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               href="/"
               className="flex items-center gap-2 text-xl tracking-tight font-bold"
             >
-              <span className="brand">
-                <Plane size={21} />
-              </span>
+              <Image src="/icon.svg" alt="" width={40} height={40} unoptimized />
               ManaTrip{" "}
               <span className="muted font-normal hidden sm:inline">Budget</span>
             </Link>

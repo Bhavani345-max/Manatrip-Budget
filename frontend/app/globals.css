@@ -37,7 +37,6 @@
     margin: auto;
     padding-inline: clamp(16px, 4vw, 40px);
   }
-  .brand,
   .category {
     display: grid;
     place-items: center;
@@ -47,9 +46,6 @@
     border-radius: 13px;
     background: #08776b;
     color: white;
-  }
-  .brand svg {
-    transform: rotate(8deg);
   }
   .muted {
     color: var(--muted);
@@ -89,11 +85,15 @@
     grid-template-columns: 1fr 1.1fr;
   }
   .poster {
-    padding: clamp(28px, 4vw, 48px);
-    color: #123d3d;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: clamp(28px, 3.4vw, 44px);
+    color: white;
     background:
-      url("/coast.svg") center bottom / auto 45% no-repeat,
-      linear-gradient(#fff4dc, #fce3b7 55%);
+      linear-gradient(transparent 39%, #01252266 60%, #031f20ed 100%),
+      #133e40 url("/valley-sunrise.webp") 55% center / cover no-repeat;
+    text-shadow: 0 1px 6px #001b1db3;
   }
   .eyebrow {
     font-size: 12px;
@@ -275,31 +275,23 @@
       bottom: 14px;
     }
   }
-  @media (max-width: 850px) {
+  @media (max-width: 930px) {
     .hero {
       grid-template-columns: minmax(0, 1fr);
     }
     .poster {
-      padding: 24px 24px 124px;
-      background-size:
-        auto 118px,
-        100% 100%;
+      padding: 22px;
+      min-height: clamp(300px, 83vw, 410px);
+      background-position: center, center 31%;
       background-image:
-        url("/coast.svg"), linear-gradient(#fff4dc, #fce3b7 55%);
-      background-color: #fce3b7;
+        linear-gradient(transparent 25%, #01252288 55%, #031f20ed 100%),
+        url("/valley-sunrise.webp");
     }
-    .poster p {
+    .poster p:not(.eyebrow) {
       font-size: 14px;
     }
     .eyebrow {
       margin-bottom: 6px;
-    }
-  }
-  @media (min-width: 510px) and (max-width: 850px) {
-    .poster {
-      background-size:
-        100% 118px,
-        100% 100%;
     }
   }
   @media (prefers-reduced-motion: reduce) {
