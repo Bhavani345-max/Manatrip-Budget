@@ -1,0 +1,33 @@
+@import "tailwindcss";
+body {
+  background: #f5f7f4;
+  color: #143a37;
+  font-family: Arial, sans-serif;
+}
+@layer components {
+  .panel {
+    @apply rounded-3xl border border-teal-950/10 bg-white p-6 shadow-sm sm:p-8;
+  }
+  form {
+    @apply grid gap-5;
+  }
+  label {
+    @apply block min-w-0 text-sm font-semibold;
+  }
+  input,
+  select {
+    @apply mt-2 block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-3 text-base font-normal outline-teal-700;
+  }
+  button {
+    @apply flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-teal-800 px-5 py-3 font-semibold text-white hover:bg-teal-900 disabled:opacity-60;
+  }
+  h1 {
+    @apply text-3xl font-bold tracking-tight sm:text-4xl;
+  }
+  h2 {
+    @apply text-xl font-bold tracking-tight;
+  }
+  [role="alert"] {
+    @apply text-sm text-red-700;
+  }
+}
