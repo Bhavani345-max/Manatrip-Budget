@@ -16,7 +16,29 @@ The scripts manage background servers and keep PostgreSQL data between runs. Che
 `.local` for logs. Choose the scripts or the manual instructions below for a session.
 Restart the scripts after changing Python files, or use the manual workflow for automatic reloads.
 
+## Shared sign-in
+
+Sign in at `/login`. This is one shared account. Its email is a sign-in identifier,
+not an email integration. Sessions expire after seven days or when you sign out.
+Your browser keeps trip keys and last-viewed summaries after sign-out. Use a
+trusted device. Anyone signing in on that browser can reopen those trips.
+
+To set up a new database after migrations or change the password, run this from
+the repository root. It signs out existing sessions on the selected database.
+
+```powershell
+.\backend\.venv\Scripts\python.exe .\backend\setup_account.py
+```
+
+Without `DATABASE_URL` this updates local Docker only. Use a separate terminal
+with the hosted connection for production. Never save the password in Git.
+FastAPI accepts a session token in `X-Mana-Session` from `POST /auth/login`.
+The website keeps this token in an HttpOnly cookie.
+
 ## Group trips
+
+Number of members is the planned headcount including yourself. It does not
+limit how many profiles you can add. Older trips may have no planned count.
 
 New trips use a random trip key. Save the URL and **Trip key** in a password
 manager before clearing browser data. Use both on another device. Anyone with
@@ -24,7 +46,7 @@ both can read profiles and add members or expenses. There is no account recovery
 or key revocation. The browser keeps a trip-specific HttpOnly cookie for up to a
 year and a local summary without member profiles. Avoid shared browsers.
 
-Older public trips remain public. Choose **Create private copy** before adding
+Older trips require sign-in but have no trip key. Choose **Create private copy** before adding
 members. Only the member name is required. Get consent before entering details.
 The Aadhaar field accepts only the last four digits. Member profiles are encrypted
 using the trip key. Trip names, expenses and dates are stored as ordinary fields.
@@ -81,7 +103,15 @@ Tests create sample trips. Install the WebKit test browser once.
 Set-Location "$HOME\Documents\Manatrip Budget\frontend"
 npx.cmd playwright install webkit
 npm.cmd run check
-npm.cmd test
+$env:TEST_EMAIL = Read-Host 'Test account email'
+$secret = Read-Host 'Test password' -AsSecureString
+try {
+    $env:TEST_PASSWORD = [System.Net.NetworkCredential]::new('', $secret).Password
+    npm.cmd test
+} finally {
+    Remove-Item Env:TEST_PASSWORD -ErrorAction SilentlyContinue
+    $secret.Dispose()
+}
 npm.cmd run build
 ```
 
@@ -97,7 +127,7 @@ The database is `manatrip_budget` at `127.0.0.1:5435`. The volume `manatrip-budg
 ## Vercel Services
 
 Import the repository root (`./`) with the Services preset after `vercel.json` is on GitHub.
-Next.js serves the public site. Its server route forwards only `/api/health` and the trip
+Next.js serves the public sign-in page. Its server route forwards health, login, logout and the trip
 operations under `/api/trips` to FastAPI. Vercel supplies `BACKEND_URL` at runtime.
 Leave it unset in project settings. FastAPI docs remain local or internal.
 Only legacy public trips are returned by the local shared trip list.

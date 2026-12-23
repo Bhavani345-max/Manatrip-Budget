@@ -10,6 +10,7 @@ export type Member = {
   spent_paise: number;
 };
 export type Trip = {
+  planned_members: number | null;
   members_given_paise: number;
   contributions: {
     id: number;
@@ -53,6 +54,10 @@ export async function request(path: string, body?: object): Promise<Trip> {
     throw new Error("Can't reach ManaTrip. Check that FastAPI is running.");
   });
   if (response.ok) return response.json();
+  if (response.status === 401)
+    window.location.replace(
+      "/login?next=" + encodeURIComponent(window.location.pathname),
+    );
   const detail = (await response.json().catch(() => ({}))).detail;
   if (Array.isArray(detail))
     throw new Error(detail[0].msg.replace("Value error, ", ""));

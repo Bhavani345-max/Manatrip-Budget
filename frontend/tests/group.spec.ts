@@ -1,4 +1,5 @@
 import { test, expect, devices, webkit, chromium } from "@playwright/test";
+import { signIn } from "./session";
 
 const baseURL = process.env.TEST_BASE_URL || "http://127.0.0.1:3001";
 for (const mobile of ["Pixel 7", "iPhone 13"]) {
@@ -10,6 +11,7 @@ for (const mobile of ["Pixel 7", "iPhone 13"]) {
     try {
       const context = await browser.newContext({ ...devices[mobile], baseURL });
       const page = await context.newPage();
+      await signIn(page.request);
       page.setDefaultTimeout(18000);
       await page.goto("/");
       await page.getByLabel("Trip name").fill("Coastal crew");
@@ -102,6 +104,7 @@ for (const mobile of ["Pixel 7", "iPhone 13"]) {
       ).toBe(true);
       await dialog.getByLabel("Close").click();
       const other = await browser.newPage({ ...devices[mobile], baseURL });
+      await signIn(other.request);
       expect((await other.request.get(api)).status()).toBe(403);
       expect(
         (

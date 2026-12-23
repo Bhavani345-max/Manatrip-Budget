@@ -8,6 +8,7 @@ Paise = Annotated[int, Field(strict=True, gt=0, le=9007199254740991)]
 
 
 class TripInput(BaseModel):
+    planned_members: int | None = Field(None, strict=True, gt=0, le=9999)
     name: Name
     start_date: date
     end_date: date

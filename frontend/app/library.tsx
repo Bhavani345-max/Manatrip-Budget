@@ -33,6 +33,7 @@ export function remember(trip: Trip) {
     remaining_paise,
   } = trip;
   const summary = {
+    planned_members: trip.planned_members,
     private: trip.private,
     id,
     name,
@@ -116,6 +117,12 @@ export function Library() {
               </div>
               <p className="muted text-sm my-3">
                 {date(t.start_date)} – {date(t.end_date)}
+                {t.planned_members && (
+                  <span className="block mt-1">
+                    {t.planned_members}{" "}
+                    {t.planned_members === 1 ? "member" : "members"} planned
+                  </span>
+                )}
               </p>
               <div className="track">
                 <div

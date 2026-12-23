@@ -6,7 +6,7 @@ async function forward(request: NextRequest) {
   const allowed =
     request.method === "GET"
       ? /^(health|trips\/\d+)$/
-      : /^trips(\/\d+\/(expenses|members(\/\d+\/entries)?|copy|unlock|key))?$/;
+      : /^(auth\/(login|logout)|trips(\/\d+\/(expenses|members(\/\d+\/entries)?|copy|unlock|key))?)$/;
   const localList =
     request.method === "GET" &&
     path === "trips" &&
@@ -36,13 +36,12 @@ async function forward(request: NextRequest) {
     if (!/^[A-Za-z0-9_-]{43}=$/.test(key))
       return Response.json({ detail: "Invalid trip key." }, { status: 403 });
   }
-  if (action === "key") {
-    return NextResponse.json(
-      { key },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  }
-  const target = action === "unlock" ? "trips/" + id : path;
+  const target =
+    action === "unlock"
+      ? "trips/" + id
+      : action === "key"
+        ? "auth/session"
+        : path;
   // The binding exists only at runtime. Standalone local Next.js uses Uvicorn.
   const base =
     process.env.BACKEND_URL ||
@@ -58,10 +57,15 @@ async function forward(request: NextRequest) {
     const upstream = await fetch(
       new URL(target, base.endsWith("/") ? base : base + "/"),
       {
-        method: action === "unlock" ? "GET" : request.method,
-        headers: { "Content-Type": "application/json", "X-Trip-Key": key },
+        method:
+          action === "unlock" || action === "key" ? "GET" : request.method,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Trip-Key": key,
+          "X-Mana-Session": request.cookies.get("mana-session")?.value || "",
+        },
         body:
-          request.method === "POST" && action !== "unlock"
+          request.method === "POST" && action !== "unlock" && action !== "key"
             ? await request.text()
             : undefined,
         cache: "no-store",
@@ -72,6 +76,11 @@ async function forward(request: NextRequest) {
     const result = await upstream
       .json()
       .catch(() => ({ detail: "Trip service unavailable." }));
+    if (action === "key" && upstream.ok)
+      return NextResponse.json(
+        { key },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     const response = new NextResponse(JSON.stringify(result), {
       status: upstream.status,
       headers: {
@@ -80,6 +89,21 @@ async function forward(request: NextRequest) {
         "Cache-Control": "no-store",
       },
     });
+    if (upstream.ok && (path === "auth/login" || path === "auth/logout")) {
+      const session = upstream.headers.get("X-Mana-Session");
+      if (path === "auth/login" && !session)
+        return NextResponse.json(
+          { detail: "Could not start session." },
+          { status: 502 },
+        );
+      response.cookies.set("mana-session", session || "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: request.nextUrl.protocol === "https:" || !!process.env.VERCEL,
+        maxAge: session ? 604800 : 0,
+        path: "/",
+      });
+    }
     const token =
       upstream.headers.get("X-Trip-Key") || (action === "unlock" ? key : "");
     if (upstream.ok && result.private && token) {

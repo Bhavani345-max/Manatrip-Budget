@@ -22,6 +22,28 @@
   --danger: #ffa692;
 }
 @layer components {
+  .login .poster {
+    min-height: 490px;
+  }
+  .reveal,
+  .reveal:hover {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 48px;
+    background: transparent;
+    color: var(--muted);
+  }
+  header .action {
+    min-width: 36px;
+    min-height: 40px;
+    justify-content: center;
+  }
+  @media (max-width: 930px) {
+    .login .poster {
+      min-height: clamp(174px, 46vw, 290px);
+    }
+  }
   body {
     background: var(--paper);
     color: var(--ink);
@@ -282,7 +304,9 @@
     .poster {
       padding: 22px;
       min-height: clamp(300px, 83vw, 410px);
-      background-position: center, center 31%;
+      background-position:
+        center,
+        center 31%;
       background-image:
         linear-gradient(transparent 25%, #01252288 55%, #031f20ed 100%),
         url("/valley-sunrise.webp");

@@ -1,4 +1,5 @@
-from datetime import date
+from datetime import date, datetime
+from sqlalchemy import DateTime
 
 from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -6,6 +7,22 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 class Base(DeclarativeBase):
     pass
+
+
+class Account(Base):
+    __tablename__ = "accounts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(unique=True)
+    password_hash: Mapped[str]
+    failures: Mapped[int] = mapped_column(default=0)
+    retry_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LoginSession(Base):
+    __tablename__ = "login_sessions"
+    digest: Mapped[str] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Trip(Base):
@@ -21,6 +38,7 @@ class Trip(Base):
     start_date: Mapped[date]
     end_date: Mapped[date]
     budget_paise: Mapped[int] = mapped_column(BigInteger)
+    planned_members: Mapped[int | None] = mapped_column(CheckConstraint("planned_members > 0"))
     key_digest: Mapped[str | None]
     members: Mapped[list["Member"]] = relationship(order_by="Member.id")
     contributions: Mapped[list["Contribution"]] = relationship(order_by="Contribution.id")

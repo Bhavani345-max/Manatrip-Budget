@@ -200,6 +200,12 @@ export function Group({
           </button>
         </div>
       </div>
+      {trip.planned_members && (
+        <p className="text-sm muted mt-2">
+          Planned group size: {trip.planned_members} · {trip.members.length}{" "}
+          {trip.members.length === 1 ? "profile" : "profiles"} added
+        </p>
+      )}
       {!trip.members.length ? (
         <p className="muted text-sm mt-4">
           Add one person at a time, then choose who paid for each expense. Save
