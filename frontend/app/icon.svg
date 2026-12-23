@@ -6,6 +6,23 @@
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="15" fill="url(#sea)"/>
-  <circle cx="17" cy="14" r="7" fill="#ffb36a"/>
-  <path fill="#fffdf6" d="M51 9c4-1 6 1 5 5-1 4-3 7-7 11l-6 6 4 20-5 5-10-17-10 7 1 7-4 3-5-8-8-5 4-4 7 1 8-10-17-9 5-5 20 4 7-6c4-3 7-5 11-5Z"/>
+  <g fill="#102a36">
+    <rect x="13" y="46" width="10" height="14" rx="3"/>
+    <rect x="41" y="46" width="10" height="14" rx="3"/>
+    <rect x="3" y="20" width="6" height="13" rx="2"/>
+    <rect x="55" y="20" width="6" height="13" rx="2"/>
+  </g>
+  <rect x="9" y="5" width="46" height="49" rx="8" fill="#fff1cd"/>
+  <path fill="#df3329" d="M9 15v-2q0-8 8-8h30q8 0 8 8v2zM9 37h46v12q0 4-5 4H14q-5 0-5-4z"/>
+  <rect x="19" y="6" width="26" height="9" rx="2" fill="#182e37"/>
+  <path d="M23 13V8h3q2 0 2 1.4T26 11h-3m3 0 2 2m2-5h5m-2.5 0v5m9-5h-3q-1 0-1 1v3q0 1 1 1h3" fill="none" stroke="#ffcf51" stroke-width="1.5" stroke-linecap="round"/>
+  <path fill="#123948" d="M12 21q0-3 3-3h15.5v16H12zm21.5-3H49q3 0 3 3v13H33.5z"/>
+  <path fill="#286072" d="M12 21q0-3 3-3h10L12 31zm21.5-3h13l-13 13z"/>
+  <path stroke="#fff1cd" stroke-width="2" d="M9 40h46M11 52h42"/>
+  <g fill="#fff7d5">
+    <circle cx="17" cy="46" r="3.5"/>
+    <circle cx="47" cy="46" r="3.5"/>
+  </g>
+  <rect x="24" y="43" width="16" height="6" rx="2" fill="#182e37"/>
+  <rect x="27" y="50" width="10" height="4" rx="1" fill="#ffc342"/>
 </svg>
